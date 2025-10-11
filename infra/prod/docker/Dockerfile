@@ -22,7 +22,7 @@ RUN npm ci
 # Copy everything else
 COPY public /app/public
 COPY src /app/src
-COPY eslint.config.mjs next.config.ts tsconfig.json next-env.d.ts postcss.config.mjs /app/
+COPY eslint.config.mjs next.config.ts tsconfig.json postcss.config.mjs /app/
 
 # Disable telemetry and build the nextjs application
 RUN npx next telemetry disable
