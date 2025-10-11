@@ -127,7 +127,8 @@ docs: update setup instructions in README
 - `src/app/` - Next.js pages and API routes
 - `src/lib/` - Shared utilities and libraries
 - `src/middleware.ts` - Next.js middleware
-- `turn/` - TURN server configuration
+- `infra/dev/` - Development infrastructure (TURN server)
+- `infra/prod/` - Production infrastructure (Docker, Nginx, Coturn)
 - `public/` - Static assets
 
 ## Testing
