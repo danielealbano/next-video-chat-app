@@ -16,10 +16,7 @@ services:
     restart: unless-stopped
 
   app:
-    image: video-chat-app:latest
-    build:
-      context: .
-      dockerfile: infra/prod/docker/Dockerfile
+    image: ghcr.io/danielealbano/next-video-chat-app:latest
     command: ["npm", "run", "start"]
     ports:
       - "3000:3000"
