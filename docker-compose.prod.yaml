@@ -18,10 +18,20 @@ services:
   app:
     image: ghcr.io/danielealbano/next-video-chat-app:latest
     command: ["npm", "run", "start"]
-    ports:
-      - "3000:3000"
     env_file:
       - .env.prod
     links:
       - cache
       - turn
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "443:443"
+    volumes:
+      - ./infra/prod/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./infra/prod/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+    restart: unless-stopped
