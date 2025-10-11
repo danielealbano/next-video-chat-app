@@ -14,8 +14,10 @@ export async function middleware(request: NextRequest) {
   const authToken = request.cookies.get('auth_token')?.value;
   
   if (!authToken || !(await verifyAuthToken(authToken))) {
-    // Redirect to login page
-    return NextResponse.redirect(new URL('/login', request.url));
+    // Redirect to login page with the original URL as a query parameter
+    const loginUrl = new URL('/login', request.url);
+    loginUrl.searchParams.set('redirect', pathname);
+    return NextResponse.redirect(loginUrl);
   }
 
   return NextResponse.next();
