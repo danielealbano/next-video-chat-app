@@ -1,0 +1,30 @@
+services:
+  cache:
+    image: redis:6.2-alpine
+    restart: always
+    command: redis-server --save "" --loglevel warning
+  
+  turn:
+    image: coturn/coturn:latest
+    ports:
+      - "8798:8798/tcp"
+      - "49000-49099:49000-49099/udp"
+    volumes:
+      - ./infra/prod/turn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./infra/prod/turn/certs:/certs:ro
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    restart: unless-stopped
+
+  app:
+    image: video-chat-app:latest
+    build:
+      context: .
+      dockerfile: infra/prod/docker/Dockerfile
+    command: ["npm", "run", "start"]
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env.prod
+    links:
+      - cache
+      - turn
