@@ -1,7 +1,7 @@
 services:
   cache:
     image: redis:6.2-alpine
-    restart: always
+    restart: unless-stopped
     command: redis-server --save "" --loglevel warning
   
   turn:
@@ -10,8 +10,8 @@ services:
       - "8798:8798/tcp"
       - "49000-49099:49000-49099/udp"
     volumes:
-      - ./infra/prod/turn/turnserver.conf:/etc/coturn/turnserver.conf:ro
-      - ./infra/prod/turn/certs:/certs:ro
+      - ./infra/prod/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./infra/prod/coturn/certs:/certs:ro
     command: ["-c", "/etc/coturn/turnserver.conf"]
     restart: unless-stopped
 
