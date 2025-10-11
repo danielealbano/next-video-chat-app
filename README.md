@@ -162,9 +162,10 @@ video-chat-app/
 - `make dev-logs` - View development service logs
 
 **Production:**
-- `make prod-start` - Start production Docker services (pulls latest image)
+- `make prod-start` - Start production Docker services
 - `make prod-stop` - Stop production Docker services
 - `make prod-logs` - View production service logs
+- `make prod-pull` - Pull latest production Docker image from registry
 - `make prod-build` - Build production Docker image (only if modifying code)
 - `make prod-push` - Push production Docker image to registry (only if modifying code)
 
@@ -243,7 +244,10 @@ chmod 644 infra/prod/certs/cert.pem
 # 4. Update TURN server external IP if behind NAT (optional)
 # Edit infra/prod/coturn/turnserver.conf - uncomment and set external-ip
 
-# 5. Start all services
+# 5. Pull the latest Docker image
+make prod-pull
+
+# 6. Start all services
 make prod-start
 ```
 
