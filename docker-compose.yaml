@@ -1,0 +1,16 @@
+services:
+  cache:
+    image: redis:6.2-alpine
+    restart: always
+    command: redis-server --save "" --loglevel warning
+  
+  turn:
+    image: coturn/coturn:latest
+    ports:
+      - "8798:8798/tcp"     # TURN over TLS (recommended)
+      - "49000-49999:49000-49999/udp"  # relay ports (example range)
+    volumes:
+      - ./turn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./turn/certs:/certs:ro
+    command: ["-c", "/etc/coturn/turnserver.conf"]
+    restart: unless-stopped
