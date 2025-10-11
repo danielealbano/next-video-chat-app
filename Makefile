@@ -3,7 +3,7 @@ DOCKER_COMPOSE_DEV = docker compose -f $(DOCKER_COMPOSE_DEV_FILE)
 DOCKER_COMPOSE_PROD_FILE = docker-compose.prod.yaml
 DOCKER_COMPOSE_PROD = docker compose -f $(DOCKER_COMPOSE_PROD_FILE)
 
-.PHONY: dev-generate-certs dev-start dev-stop dev-logs prod-build prod-push prod-start prod-stop prod-logs
+.PHONY: dev-generate-certs dev-start dev-stop dev-logs prod-build prod-push prod-pull prod-start prod-stop prod-logs
 
 prod-build:
 	@docker build \
@@ -13,6 +13,10 @@ prod-build:
 
 prod-push:
 	@docker push \
+		ghcr.io/danielealbano/next-video-chat-app:latest
+
+prod-pull:
+	@docker pull \
 		ghcr.io/danielealbano/next-video-chat-app:latest
 
 prod-start:
