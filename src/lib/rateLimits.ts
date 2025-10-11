@@ -8,31 +8,31 @@ export interface RateLimitConfig {
   windowSec: number;  // Time window in seconds
 }
 
-// Authentication endpoints - strict limits to prevent brute force
+// Authentication endpoints - relaxed limits
 export const LOGIN_RATE_LIMIT: RateLimitConfig = {
-  limit: 5,
-  windowSec: 900, // 5 attempts per 15 minutes
+  limit: 20,
+  windowSec: 900, // 20 attempts per 15 minutes
 };
 
 export const LOGOUT_RATE_LIMIT: RateLimitConfig = {
-  limit: 10,
-  windowSec: 60, // 10 per minute
+  limit: 30,
+  windowSec: 60, // 30 per minute
 };
 
 // WebRTC signaling - high frequency, needs higher limit
 export const SIGNAL_RATE_LIMIT: RateLimitConfig = {
-  limit: 200,
-  windowSec: 10, // 200 per 10 seconds
+  limit: 500,
+  windowSec: 10, // 500 per 10 seconds
 };
 
-// SSE events endpoint - long-lived connections, moderate limit
+// SSE events endpoint - long-lived connections, very relaxed limit
 export const EVENTS_RATE_LIMIT: RateLimitConfig = {
-  limit: 5,
-  windowSec: 60, // 5 connections per minute
+  limit: 100,
+  windowSec: 60, // 100 connections per minute
 };
 
 // Default rate limit for general API routes
 export const DEFAULT_API_RATE_LIMIT: RateLimitConfig = {
-  limit: 60,
-  windowSec: 60, // 60 per minute
+  limit: 200,
+  windowSec: 60, // 200 per minute
 };
