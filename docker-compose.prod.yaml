@@ -10,8 +10,9 @@ services:
       - "8798:8798/tcp"
       - "49000-49099:49000-49099/udp"
     volumes:
+      # Coturn config is mounted - edit infra/prod/coturn/turnserver.conf if needed
       - ./infra/prod/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
-      - ./infra/prod/coturn/certs:/certs:ro
+      - ./infra/prod/certs:/certs:ro
     command: ["-c", "/etc/coturn/turnserver.conf"]
     restart: unless-stopped
 
@@ -30,6 +31,7 @@ services:
     ports:
       - "443:443"
     volumes:
+      # Nginx config is mounted - edit infra/prod/nginx/nginx.conf if needed
       - ./infra/prod/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./infra/prod/certs:/etc/nginx/certs:ro
     depends_on:
