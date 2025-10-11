@@ -1,27 +1,27 @@
 import type { NextRequest } from "next/server";
 import { redis } from "@/lib/redis";
+import { rateLimit, buildRateLimitKey } from "@/lib/rateLimit";
+import { SIGNAL_RATE_LIMIT } from "@/lib/rateLimits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const MAX_SIZE = 32 * 1024; // 32KB
 
-async function rateLimit(key: string, limit: number, windowSec: number) {
-  const tx = redis.multi();
-  tx.incr(key);
-  tx.expire(key, windowSec);
-  const res = await tx.exec(); // [[null, count], [null, 1]]
-  const count = Number(res?.[0]?.[1] ?? 0);
-  return count <= limit;
-}
-
 export async function POST(req: NextRequest, { params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
+  
+  // Rate limiting
   const fwd = req.headers.get("x-forwarded-for") || "";
-  const ip = fwd.split(",")[0].trim() || "ip:unknown";
-
-  const ok = await rateLimit(`rl:${ip}`, 200, 10);
-  if (!ok) return new Response("Too Many Requests", { status: 429 });
+  const ip = fwd.split(",")[0].trim() || "unknown";
+  const rateLimitKey = buildRateLimitKey(ip, `/api/rooms/${roomId}/signal`, "POST");
+  const rateLimitOk = await rateLimit(rateLimitKey, SIGNAL_RATE_LIMIT.limit, SIGNAL_RATE_LIMIT.windowSec);
+  if (!rateLimitOk) {
+    return new Response("Too Many Requests", { 
+      status: 429,
+      headers: { 'Retry-After': String(SIGNAL_RATE_LIMIT.windowSec) },
+    });
+  }
 
   const channel = `webrtc:room:${roomId}`;
 

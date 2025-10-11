@@ -1,5 +1,7 @@
 import type { NextRequest } from "next/server";
 import { redis } from "@/lib/redis";
+import { rateLimit, buildRateLimitKey } from "@/lib/rateLimit";
+import { EVENTS_RATE_LIMIT } from "@/lib/rateLimits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,6 +16,19 @@ export async function GET(
   { params }: { params: Promise<{ roomId: string }> }
 ) {
   const { roomId } = await params;
+  
+  // Rate limiting
+  const fwd = req.headers.get("x-forwarded-for") || "";
+  const ip = fwd.split(",")[0].trim() || "unknown";
+  const rateLimitKey = buildRateLimitKey(ip, `/api/rooms/${roomId}/events`, "GET");
+  const rateLimitOk = await rateLimit(rateLimitKey, EVENTS_RATE_LIMIT.limit, EVENTS_RATE_LIMIT.windowSec);
+  if (!rateLimitOk) {
+    return new Response("Too Many Requests", { 
+      status: 429,
+      headers: { 'Retry-After': String(EVENTS_RATE_LIMIT.windowSec) },
+    });
+  }
+
   const channel = `webrtc:room:${roomId}`;
 
   // Dedicated SUB client

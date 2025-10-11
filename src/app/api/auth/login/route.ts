@@ -1,8 +1,25 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyPassword, hashPassword } from '@/lib/auth';
+import { rateLimit, buildRateLimitKey } from '@/lib/rateLimit';
+import { LOGIN_RATE_LIMIT } from '@/lib/rateLimits';
 
 export async function POST(request: NextRequest) {
   try {
+    // Rate limiting - prevent brute force attacks
+    const fwd = request.headers.get("x-forwarded-for") || "";
+    const ip = fwd.split(",")[0].trim() || "unknown";
+    const rateLimitKey = buildRateLimitKey(ip, "/api/auth/login", "POST");
+    const rateLimitOk = await rateLimit(rateLimitKey, LOGIN_RATE_LIMIT.limit, LOGIN_RATE_LIMIT.windowSec);
+    if (!rateLimitOk) {
+      return NextResponse.json(
+        { error: 'Too many login attempts. Please try again later.' },
+        { 
+          status: 429,
+          headers: { 'Retry-After': String(LOGIN_RATE_LIMIT.windowSec) },
+        }
+      );
+    }
+
     const { password } = await request.json();
 
     if (!password) {
