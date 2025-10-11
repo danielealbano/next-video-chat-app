@@ -50,8 +50,8 @@ npm install
 For local development, generate self-signed certificates:
 
 ```bash
-mkdir -p turn/certs
-openssl req -x509 -newkey rsa:4096 -keyout turn/certs/cert.key -out turn/certs/cert.pem -days 365 -nodes -subj "/CN=localhost"
+mkdir -p infra/dev/turn/certs
+openssl req -x509 -newkey rsa:4096 -keyout infra/dev/turn/certs/cert.key -out infra/dev/turn/certs/cert.pem -days 365 -nodes -subj "/CN=localhost"
 ```
 
 For production, use proper SSL certificates (e.g., Let's Encrypt).
@@ -69,7 +69,8 @@ REDIS_TLS=false
 AUTH_PASSWORD=your_secure_password
 
 # WebRTC Configuration (Public - exposed to browser)
-NEXT_PUBLIC_STUN_URLS=stun:stun.l.google.com:19302
+# Multiple STUN servers for redundancy (comma-separated)
+NEXT_PUBLIC_STUN_URLS=stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302,stun:stun2.l.google.com:19302,stun:global.stun.twilio.com:3478
 NEXT_PUBLIC_TURN_URLS=turns:localhost:8798
 NEXT_PUBLIC_TURN_USERNAME=webrtc
 NEXT_PUBLIC_TURN_CREDENTIAL=supersecretpassword
@@ -123,10 +124,19 @@ video-chat-app/
 │   │   ├── redis.ts          # Redis client configuration
 │   │   └── RoomClient.tsx    # WebRTC room client logic
 │   └── middleware.ts         # Next.js middleware for auth
-├── turn/
-│   ├── turnserver.conf       # Coturn configuration
-│   └── certs/                # SSL certificates for TURN over TLS
-├── docker-compose.yaml       # Docker services configuration
+├── infra/
+│   ├── dev/
+│   │   └── turn/
+│   │       ├── turnserver.conf # Coturn configuration (dev)
+│   │       └── certs/          # SSL certificates for TURN over TLS (dev)
+│   └── prod/
+│       ├── docker/
+│       │   └── Dockerfile      # Production Docker image
+│       └── turn/
+│           ├── turnserver.conf # Coturn configuration (prod)
+│           └── certs/          # SSL certificates for TURN over TLS (prod)
+├── docker-compose.yaml       # Docker services configuration (dev)
+├── docker-compose.prod.yaml  # Docker services configuration (prod)
 └── package.json
 ```
 
@@ -149,7 +159,7 @@ npm run lint
 
 ### TURN Server Configuration
 
-Edit `turn/turnserver.conf` to customize the TURN server:
+Edit `infra/dev/turnserver.conf` (for development) or `infra/prod/turnserver.conf` (for production) to customize the TURN server:
 
 - **External IP:** If behind NAT, uncomment and set `external-ip`
 - **Realm:** Update `realm` to match your domain
@@ -163,7 +173,15 @@ The application uses both STUN and TURN servers for NAT traversal:
 - **STUN:** Discovers the client's public IP address
 - **TURN:** Relays media when direct peer connection fails
 
-Configure these via environment variables (`NEXT_PUBLIC_STUN_URLS`, `NEXT_PUBLIC_TURN_URLS`).
+Configure these via environment variables:
+- `NEXT_PUBLIC_STUN_URLS`: Comma-separated list of STUN server URLs (supports multiple servers for redundancy)
+- `NEXT_PUBLIC_TURN_URLS`: Comma-separated list of TURN server URLs
+
+**Available Public STUN Servers:**
+- Google: `stun:stun.l.google.com:19302`, `stun:stun1.l.google.com:19302`, `stun:stun2.l.google.com:19302`
+- Twilio: `stun:global.stun.twilio.com:3478`
+- OpenRelay: `stun:openrelay.metered.ca:80`
+- Cloudflare: `stun:stun.cloudflare.com:3478`
 
 ## Deployment
 
