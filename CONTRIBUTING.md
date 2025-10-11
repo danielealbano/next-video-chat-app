@@ -65,21 +65,27 @@ Enhancement suggestions are tracked as GitHub issues. When creating an enhanceme
 
 3. Generate TURN server certificates:
    ```bash
-   mkdir -p infra/dev/turn/certs
-   openssl req -x509 -newkey rsa:4096 -keyout infra/dev/turn/certs/cert.key -out infra/dev/turn/certs/cert.pem -days 365 -nodes -subj "/CN=localhost"
+   make dev-generate-certs
    ```
 
 4. Create `.env.local` with required environment variables (see README.md for details, including multiple STUN server configuration)
 
-5. Start Docker services:
+5. Start Docker services (Redis and TURN server):
    ```bash
-   docker compose up -d
+   make dev-start
    ```
 
 6. Run the development server:
    ```bash
    npm run dev
    ```
+
+### Useful Development Commands
+
+- `make dev-start` - Start development services
+- `make dev-stop` - Stop development services
+- `make dev-logs` - View service logs
+- `make dev-generate-certs` - Generate certificates for TURN server
 
 ## Coding Standards
 
