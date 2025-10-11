@@ -291,33 +291,13 @@ gcloud run deploy $SERVICE_NAME \
   --set-env-vars="REDIS_URL=redis://${REDIS_HOST}:${REDIS_PORT},NODE_ENV=production,AUTH_PASSWORD=your_secure_password,NEXT_PUBLIC_STUN_URLS=stun:stun.l.google.com:19302,NEXT_PUBLIC_TURN_URLS=turns:yourdomain.com:8798,NEXT_PUBLIC_TURN_USERNAME=webrtc,NEXT_PUBLIC_TURN_CREDENTIAL=your_turn_password" \
   --vpc-connector=your-vpc-connector \
   --project=$PROJECT_ID
-
-# 4. Set up TURN server on a separate VM (Cloud Run doesn't support UDP)
-gcloud compute instances create coturn-server \
-  --zone=${REGION}-a \
-  --machine-type=e2-small \
-  --image-family=debian-11 \
-  --image-project=debian-cloud \
-  --tags=coturn-server \
-  --project=$PROJECT_ID
-
-# Configure firewall for TURN
-gcloud compute firewall-rules create allow-coturn \
-  --allow=tcp:8798,udp:49000-49099 \
-  --target-tags=coturn-server \
-  --project=$PROJECT_ID
-
-# SSH into the VM and set up Coturn
-gcloud compute ssh coturn-server --zone=${REGION}-a
-# ... install Docker and run Coturn container with configs from infra/prod/coturn/
 ```
 
 **Notes:**
 - Cloud Run provides automatic HTTPS with managed certificates
 - You'll need a VPC connector to connect Cloud Run to Memory Store
-- TURN server must run on a VM (Compute Engine) since Cloud Run doesn't support UDP ports
-- Update `NEXT_PUBLIC_TURN_URLS` in Cloud Run env vars to point to your Coturn VM's public IP
-- Consider using Cloud NAT for the TURN server if it needs a static IP
+- TURN server setup is not included - you'll need to configure a separate TURN server on a VM or use a third-party TURN service
+- Update `NEXT_PUBLIC_TURN_URLS` in Cloud Run env vars to point to your TURN server
 
 ### Production Architecture
 
@@ -331,8 +311,8 @@ gcloud compute ssh coturn-server --zone=${REGION}-a
 **Cloud Run Stack:**
 - **Cloud Run** - Managed Next.js app with auto-scaling and managed HTTPS
 - **Memory Store** - Managed Redis instance
-- **Compute Engine VM** - Dedicated Coturn server (UDP support required)
 - **VPC Connector** - Connects Cloud Run to Memory Store
+- **TURN Server** - Requires separate setup (VM or third-party service)
 
 ## Troubleshooting
 
