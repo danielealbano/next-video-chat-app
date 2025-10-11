@@ -104,6 +104,10 @@ The application will be available at [http://localhost:3000](http://localhost:30
 3. **Video Chat:** Once in the room, grant camera/microphone permissions and start chatting
 4. **Background Blur:** Toggle the background blur feature from the video controls
 
+## Limitations
+
+- 🚧 **1:1 calls only:** Rooms are currently designed for one-to-one video calls. Multiple participants joining the same room may cause the call to fail.
+
 ## Project Structure
 
 ```
