@@ -1,6 +1,6 @@
 import { ImageSegmenter, FilesetResolver } from '@mediapipe/tasks-vision';
 
-let visionLibrary: any | null = null;
+let visionLibrary: Awaited<ReturnType<typeof FilesetResolver.forVisionTasks>> | null = null;
 let isInitializingLibrary = false;
 
 async function getVisionLibrary() {
@@ -323,10 +323,10 @@ export class BackgroundBlurProcessor {
     }
 
     // Use setTimeout instead of requestAnimationFrame for tighter loop
-    this.animationFrame = setTimeout(this.processFrame, 0) as any;
+    this.animationFrame = setTimeout(this.processFrame, 0) as unknown as number;
   };
 
-  private renderWithWebGL(categoryMask: any) {
+  private renderWithWebGL(categoryMask: { getAsUint8Array(): Uint8Array; width: number; height: number }) {
     if (!this.gl || !this.videoElement || !this.blurProgram || !this.uniformLocations) return;
     
     const gl = this.gl;

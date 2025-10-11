@@ -28,9 +28,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ roo
   const body = await req.text();
   if (body.length > MAX_SIZE) return new Response("Payload too large", { status: 413 });
 
-  let msg: any;
+  let msg: Record<string, unknown>;
   try {
-    msg = JSON.parse(body);
+    msg = JSON.parse(body) as Record<string, unknown>;
   } catch {
     return new Response("Bad JSON", { status: 400 });
   }
@@ -41,10 +41,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ roo
 
   const envelope = {
     roomId,
-    type: msg.type,
-    from: msg.from,
-    to: msg.to ?? null,
-    payload: msg.payload ?? {},
+    type: msg.type as string,
+    from: msg.from as string,
+    to: (msg.to as string | null | undefined) ?? null,
+    payload: (msg.payload as Record<string, unknown> | undefined) ?? {},
     ts: Date.now(),
   };
 

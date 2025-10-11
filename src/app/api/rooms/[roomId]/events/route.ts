@@ -35,19 +35,15 @@ export async function GET(
   const sub = redis.duplicate({ lazyConnect: true, maxRetriesPerRequest: null });
   await sub.connect();
 
-  let controllerRef: ReadableStreamDefaultController<Uint8Array> | null = null;
-
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      controllerRef = controller;
-
       // Attach handler BEFORE subscribe
       sub.on("message", (_ch, message) => {
         try {
           // Optional server log
           // console.log(`[events] -> room=${roomId} message=${message}`);
           controller.enqueue(sseChunk(message));
-        } catch (e) {
+        } catch {
           // ignore write after close
         }
       });

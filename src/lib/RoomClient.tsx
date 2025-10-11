@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BackgroundBlurProcessor } from "./backgroundBlur";
 
 type Signal =
-  | { type: "join"; from: string; to?: string | null; payload?: any; roomId: string; ts: number }
+  | { type: "join"; from: string; to?: string | null; payload?: Record<string, unknown>; roomId: string; ts: number }
   | { type: "offer"; from: string; to?: string | null; payload: { sdp: RTCSessionDescriptionInit }; roomId: string; ts: number }
   | { type: "answer"; from: string; to?: string | null; payload: { sdp: RTCSessionDescriptionInit }; roomId: string; ts: number }
   | { type: "candidate"; from: string; to?: string | null; payload: { candidate: RTCIceCandidateInit }; roomId: string; ts: number }
-  | { type: "leave"; from: string; to?: string | null; payload?: any; roomId: string; ts: number };
+  | { type: "leave"; from: string; to?: string | null; payload?: Record<string, unknown>; roomId: string; ts: number };
 
 // Curated list of 256 distinct emojis for peer ID visualization
 const EMOJI_MAP = [
@@ -147,6 +147,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
       videoElement.removeEventListener('loadedmetadata', updateAspectRatio);
       videoElement.removeEventListener('resize', updateAspectRatio);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [localVideoRef.current]);
 
   // Handle background blur toggle
@@ -262,7 +263,6 @@ export default function RoomClient({ roomId }: { roomId: string }) {
       try {
         const stats = await pc.getStats();
         let packetLoss = 0;
-        let jitter = 0;
         let rtt = 0;
         let hasStats = false;
 
@@ -271,9 +271,6 @@ export default function RoomClient({ roomId }: { roomId: string }) {
             if (report.packetsLost && report.packetsReceived) {
               packetLoss = (report.packetsLost / (report.packetsLost + report.packetsReceived)) * 100;
               hasStats = true;
-            }
-            if (report.jitter !== undefined) {
-              jitter = report.jitter * 1000; // Convert to ms
             }
           }
           if (report.type === 'candidate-pair' && report.state === 'succeeded') {
@@ -390,12 +387,12 @@ export default function RoomClient({ roomId }: { roomId: string }) {
       }
     };
     
-    const md: any = navigator.mediaDevices;
+    const md = navigator.mediaDevices as MediaDevices | undefined;
     if (md?.getUserMedia) {
       try {
         // Try to get high quality first
         return await md.getUserMedia(constraints);
-      } catch (err) {
+      } catch {
         console.warn("Failed to get 1080p, trying 720p...");
         // Fallback to 720p
         const fallbackConstraints = {
@@ -410,7 +407,12 @@ export default function RoomClient({ roomId }: { roomId: string }) {
       }
     }
     
-    const n: any = navigator;
+    const n = navigator as Navigator & {
+      getUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, error: (err: Error) => void) => void;
+      webkitGetUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, error: (err: Error) => void) => void;
+      mozGetUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, error: (err: Error) => void) => void;
+      msGetUserMedia?: (constraints: MediaStreamConstraints, success: (stream: MediaStream) => void, error: (err: Error) => void) => void;
+    };
     const legacy = n.getUserMedia || n.webkitGetUserMedia || n.mozGetUserMedia || n.msGetUserMedia;
     if (legacy) {
       return await new Promise<MediaStream>((resolve, reject) =>
@@ -575,6 +577,9 @@ export default function RoomClient({ roomId }: { roomId: string }) {
   useEffect(() => {
     if (!peerId) return; // Wait until peerId is set
     
+    // Capture ref values for cleanup
+    const remoteVideo = remoteVideoRef.current;
+    
     const ev = new EventSource(`/api/rooms/${roomId}/events`);
     ev.onopen = () => console.log("[sse] open");
     ev.onerror = (e) => console.warn("[sse] error", e);
@@ -635,7 +640,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
             return;
           }
           if (offerCollision) {
-            await pc.setLocalDescription({ type: "rollback" } as any);
+            await pc.setLocalDescription({ type: "rollback" });
           }
 
           await pc.setRemoteDescription(offer);
@@ -706,7 +711,7 @@ export default function RoomClient({ roomId }: { roomId: string }) {
 
       remoteStreamRef.current?.getTracks().forEach(t => t.stop());
       remoteStreamRef.current = null;
-      if (remoteVideoRef.current) remoteVideoRef.current.srcObject = null;
+      if (remoteVideo) remoteVideo.srcObject = null;
     };
     
     // eslint-disable-next-line react-hooks/exhaustive-deps
